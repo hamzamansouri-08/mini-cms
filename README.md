@@ -6,14 +6,13 @@ Auteur : hamza mansouri, groupe MDW32.
 
 Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication : pages publiques, back-office authentifié, API JSON et tests Pest. Chaque session se termine par un tag Git (`lab-01`, `lab-01b`, puis un tag par session).
 
-## État actuel (tag lab-06)
+## État actuel (tag lab-06b)
 
-- Comptes écrits à la main : inscription (`/inscription`), connexion (`/connexion`) et déconnexion, avec `Hash::make`, `Auth::attempt` et la régénération de la session.
-- Colonne `role` (`author` par défaut, `admin`). Après `php artisan migrate:fresh --seed`, le compte de démonstration `test@example.com` (mot de passe `password`) est administrateur.
-- Écritures et back-office réservés aux utilisateurs connectés (middleware `auth`) ; chaque nouvel article est attaché à son auteur.
-- Gate `manage-categories` : seuls les administrateurs gèrent les catégories.
-- `PostPolicy` : un auteur modifie et supprime ses articles, un administrateur tous les articles.
-- Tests Pest : `PostPagesTest`, `PostWriteTest`, `PostRelationsTest`, `PostTaxonomyTest`, `PostFeedbackTest`, `AdminTaxonomyTest`, `AuthTest` et `AuthorizationTest`.
+- Middleware `admin` (`App\Http\Middleware\EnsureUserIsAdmin`) sur tout `/admin` : un auteur reçoit 403 « Réservé aux administrateurs. ».
+- Gate `manage-tags`, comme `manage-categories` : contrôleur, Form Requests et menu.
+- Brouillons protégés : `PostPolicy::view` et le scope `visibleTo` ; un brouillon n'est visible que par son auteur et les administrateurs.
+- Tests d'autorisation : `AdminAccessTest` (7 tests) et `PostVisibilityTest` (5 tests), en plus des fichiers de la session 11.
+- Comparaison écrite avec le starter kit Livewire (section ci-dessous).
 
 ## Données de démonstration
 
@@ -115,6 +114,12 @@ Ouvrir ensuite http://localhost:8000 (adresse de l'application, différente de l
 
 ![Pages d'erreur intégrées au layout](screenshots/s10-pages-erreur.png)
 
+### Session 12
+
+![Page 403 « Réservé aux administrateurs. » pour un compte auteur sur /admin/tags](screenshots/s12-admin-interdit.png)
+
+![Barre de navigation d'un compte auteur, sans les liens Catégories et Tags](screenshots/s12-menu-auteur.png)
+
 ## Routes disponibles
 
 | Méthode | URI | Nom | Action |
@@ -146,3 +151,20 @@ Nombre de commits depuis lab-01 :
 Fichiers modifiés depuis lab-01 :
 
 Ce que git tag -n affiche pour lab-01 :
+
+## Comparaison avec le starter kit Livewire
+
+| Critère | Mini-CMS (authentification manuelle) | Starter kit Livewire |
+|---|---|---|
+| Routes d'authentification | `/inscription`, `/connexion` et `/deconnexion` sont définies dans `routes/web.php` | Laravel Fortify fournit les routes sous-jacentes ; les écrans Livewire sont dans `resources/views/pages/auth` |
+| Inscription | `Auth\RegisterController`, `RegisterRequest` et `Hash::make` | `app/Actions/Fortify/CreateNewUser.php` utilise `Validator::make` puis `User::create` |
+| Connexion | `Auth\LoginController::store` utilise `Auth::attempt`, `regenerate()` et l'option remember | Contrôleur Fortify et composant Livewire de connexion |
+| Déconnexion | `Auth\LoginController::destroy` appelle `logout`, `invalidate` et `regenerateToken` | Route Fortify et `app/Livewire/Actions/Logout.php` |
+| Limitation des tentatives | Absente dans Mini-CMS | Five tentatives par minute par adresse e-mail et adresse IP |
+| Mot de passe oublié | Non implémenté | Fonctionnalité de réinitialisation gérée par Fortify |
+| Vérification de l'e-mail | Non implémentée | `MustVerifyEmail`, middleware `verified` et écrans associés |
+| Double authentification | Non implémentée | Fonctionnalité Fortify disponible |
+| Rôles et autorisations | Colonne `role`, Gates, `PostPolicy` et middleware `admin` | Aucun rôle applicatif fourni par défaut ; les autorisations restent à écrire |
+| Tests | `AuthTest`, `AuthorizationTest`, `AdminAccessTest` et `PostVisibilityTest` | Suite officielle PHPUnit couvrant l'authentification, les réglages et le tableau de bord |
+
+Le kit Livewire est plus adapté à un nouveau projet qui a besoin rapidement de fonctionnalités d'authentification complètes, notamment la vérification de l'e-mail, la réinitialisation du mot de passe et la limitation des tentatives. L'authentification manuelle reste utile pour comprendre chaque étape de sécurité : hachage du mot de passe, régénération de session à la connexion et invalidation à la déconnexion. Ni Mini-CMS ni le kit ne fournissent automatiquement les règles métier propres à une application ; les rôles, Gates, Policies et middleware restent à concevoir.
