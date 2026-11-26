@@ -48,3 +48,44 @@ it('returns only published posts in a safe paginated resource shape', function (
 
     expect($response->json('data.0.published_at'))->toEndWith('+00:00');
 });
+
+it('returns a published post and hides drafts from the public API', function () {
+    $published = Post::factory()->published()->create([
+        'title' => 'Public API detail',
+        'body' => 'This is the content of a published API post.',
+    ]);
+    $draft = Post::factory()->create(['is_published' => false]);
+
+    $this->getJson(route('api.posts.show', $published))
+        ->assertOk()
+        ->assertJsonPath('data.id', $published->id)
+        ->assertJsonPath('data.title', 'Public API detail')
+        ->assertJsonMissingPath('data.body');
+
+    $this->getJson(route('api.posts.show', $draft))
+        ->assertForbidden()
+        ->assertJsonPath('message', 'This action is unauthorized.');
+
+    $this->getJson('/api/posts/999999')
+        ->assertNotFound()
+        ->assertJsonStructure(['message']);
+});
+
+it('validates pagination size and keeps it in pagination links', function () {
+    Post::factory(3)->published()->create();
+
+    $response = $this->getJson(route('api.posts.index', ['per_page' => 2]))
+        ->assertOk()
+        ->assertJsonPath('meta.per_page', 2)
+        ->assertJsonPath('meta.total', 3);
+
+    expect($response->json('links.next'))->toContain('per_page=2');
+
+    $this->getJson(route('api.posts.index', ['per_page' => 500]))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.per_page.0', 'Le champ nombre par page ne doit pas dépasser 50.');
+
+    $this->getJson(route('api.posts.index', ['per_page' => 'abc']))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.per_page.0', 'Le champ nombre par page doit être un nombre entier.');
+});
