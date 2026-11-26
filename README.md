@@ -11,7 +11,8 @@ Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication 
 - Middleware `admin` (`App\Http\Middleware\EnsureUserIsAdmin`) sur tout `/admin` : un auteur reçoit 403 « Réservé aux administrateurs. ».
 - Gate `manage-tags`, comme `manage-categories` : contrôleur, Form Requests et menu.
 - Brouillons protégés : `PostPolicy::view` et le scope `visibleTo` ; un brouillon n'est visible que par son auteur et les administrateurs.
-- Tests d'autorisation : `AdminAccessTest` (7 tests) et `PostVisibilityTest` (5 tests), en plus des fichiers de la session 11.
+- Gestion des rôles : seuls les administrateurs peuvent promouvoir ou rétrograder un autre utilisateur ; personne ne peut modifier son propre rôle.
+- Tests d'autorisation : `AdminAccessTest` (7 tests), `PostVisibilityTest` (5 tests) et `UserRoleTest` (2 tests), en plus des fichiers de la session 11.
 - Comparaison écrite avec le starter kit Livewire (section ci-dessous).
 
 ## Données de démonstration
@@ -138,6 +139,8 @@ Ouvrir ensuite http://localhost:8000 (adresse de l'application, différente de l
 | PUT | `/posts/{post}` | `posts.update` | `PostController@update` |
 | DELETE | `/posts/{post}` | `posts.destroy` | `PostController@destroy` |
 | PATCH | `/posts/{post}/publication` | `posts.publication` | `PostController@togglePublication` |
+| GET | `/admin/utilisateurs` | `admin.users.index` | `UserRoleController@index` |
+| PATCH | `/admin/utilisateurs/{user}/role` | `admin.users.role` | `UserRoleController@updateRole` |
 | GET | `/inscription` | `register` | `Auth\RegisterController@create` |
 | POST | `/inscription` | `register.store` | `Auth\RegisterController@store` |
 | GET | `/connexion` | `login` | `Auth\LoginController@create` |
@@ -160,7 +163,7 @@ Ce que git tag -n affiche pour lab-01 :
 | Inscription | `Auth\RegisterController`, `RegisterRequest` et `Hash::make` | `app/Actions/Fortify/CreateNewUser.php` utilise `Validator::make` puis `User::create` |
 | Connexion | `Auth\LoginController::store` utilise `Auth::attempt`, `regenerate()` et l'option remember | Contrôleur Fortify et composant Livewire de connexion |
 | Déconnexion | `Auth\LoginController::destroy` appelle `logout`, `invalidate` et `regenerateToken` | Route Fortify et `app/Livewire/Actions/Logout.php` |
-| Limitation des tentatives | Absente dans Mini-CMS | Five tentatives par minute par adresse e-mail et adresse IP |
+| Limitation des tentatives | Absente dans Mini-CMS | 5 tentatives par minute par adresse e-mail et adresse IP |
 | Mot de passe oublié | Non implémenté | Fonctionnalité de réinitialisation gérée par Fortify |
 | Vérification de l'e-mail | Non implémentée | `MustVerifyEmail`, middleware `verified` et écrans associés |
 | Double authentification | Non implémentée | Fonctionnalité Fortify disponible |
