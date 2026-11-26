@@ -2,6 +2,7 @@
 
 use App\Models\Category;
 use App\Models\Post;
+use App\Models\Tag;
 use App\Models\User;
 
 it('returns only published posts in a safe paginated resource shape', function () {
@@ -15,6 +16,8 @@ it('returns only published posts in a safe paginated resource shape', function (
         'user_id' => $author->id,
         'category_id' => $category->id,
     ]);
+    $tags = Tag::factory(2)->create();
+    $published->tags()->attach($tags);
     Post::factory()->create([
         'title' => 'Private Draft',
         'is_published' => false,
@@ -32,6 +35,7 @@ it('returns only published posts in a safe paginated resource shape', function (
                 'published_at',
                 'author',
                 'category' => ['id', 'name', 'slug'],
+                'tags',
                 'url',
             ]],
             'links' => ['first', 'last', 'prev', 'next'],
@@ -40,6 +44,7 @@ it('returns only published posts in a safe paginated resource shape', function (
         ->assertJsonPath('data.0.title', 'Published API Post')
         ->assertJsonPath('data.0.author', 'API Author')
         ->assertJsonPath('data.0.category.id', $category->id)
+        ->assertJsonPath('data.0.tags', $tags->pluck('name')->values()->all())
         ->assertJsonPath('data.0.url', route('posts.show', $published))
         ->assertJsonMissingPath('data.0.body')
         ->assertJsonMissingPath('data.0.user_id')
@@ -54,13 +59,20 @@ it('returns a published post and hides drafts from the public API', function () 
         'title' => 'Public API detail',
         'body' => 'This is the content of a published API post.',
     ]);
+    $published->tags()->attach(Tag::factory(2)->create());
     $draft = Post::factory()->create(['is_published' => false]);
 
     $this->getJson(route('api.posts.show', $published))
         ->assertOk()
         ->assertJsonPath('data.id', $published->id)
         ->assertJsonPath('data.title', 'Public API detail')
-        ->assertJsonMissingPath('data.body');
+        ->assertJsonPath('data.body', 'This is the content of a published API post.')
+        ->assertJsonCount(2, 'data.tags');
+
+    $this->getJson(route('api.posts.index'))
+        ->assertOk()
+        ->assertJsonMissingPath('data.0.body')
+        ->assertJsonCount(2, 'data.0.tags');
 
     $this->getJson(route('api.posts.show', $draft))
         ->assertForbidden()
