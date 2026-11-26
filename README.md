@@ -6,13 +6,16 @@ Auteur : hamza mansouri, groupe MDW32.
 
 Mini-CMS évoluera au fil du semestre vers une petite plateforme de publication : pages publiques, back-office authentifié, API JSON et tests Pest. Chaque session se termine par un tag Git (`lab-01`, `lab-01b`, puis un tag par session).
 
-## État actuel (tag lab-07)
+## État actuel (session 14, tag lab-08)
 
-- API JSON en lecture seule, installée avec `php artisan install:api` (Sanctum installé ; les jetons arrivent en session 14).
-- `GET /api/posts` : articles publiés, paginés (`?per_page=` de 1 à 50, 5 par défaut), avec auteur, catégorie et noms des tags.
+- API JSON avec lectures publiques, filtres, authentification Sanctum et opérations protégées sur les articles.
+- `GET /api/posts` : articles publiés, paginés (`?per_page=` de 1 à 50, 5 par défaut), filtrables par slug de catégorie (`?category=`) ou de tag (`?tag=`).
 - `GET /api/posts/{post}` : un article publié ; un brouillon renvoie 403 et un numéro inconnu 404, en JSON.
+- `GET /api/categories` et `GET /api/categories/{category}` : catégories et nombre d'articles publiés.
+- `POST /api/login` crée un jeton Sanctum ; `POST /api/logout` révoque uniquement le jeton courant.
+- `POST`, `PUT` et `DELETE /api/posts[/{post}]` requièrent un jeton et réutilisent les Form Requests et la `PostPolicy`.
 - Réponses mises en forme par `PostResource` et `CategoryResource` : ni e-mail ni rôle des auteurs, dates ISO 8601.
-- Testée avec `curl.exe -H "Accept: application/json"` ; Postman n'étant pas installé sur ce poste, les réponses ont été vérifiées dans le navigateur.
+- 92 tests Pest passent. Les scénarios API ont aussi été vérifiés avec `curl.exe` ; Postman n'étant pas installé, une collection importable est fournie dans `postman/`.
 
 ## Données de démonstration
 
@@ -126,6 +129,10 @@ Ouvrir ensuite http://localhost:8000 (adresse de l'application, différente de l
 
 ![Navigateur : réponse 422 de GET /api/posts?per_page=500, avec le message en français](screenshots/s13-api-422.png)
 
+### Session 14
+
+La collection Postman et les notes du défi sont dans `postman/` et `notes/s14-defi.md`. La collection n'a pas été exécutée dans Postman sur ce poste ; les tests fonctionnels et appels API ont été faits avec Pest et `curl.exe`.
+
 ## Routes disponibles
 
 | Méthode | URI | Nom | Action |
@@ -154,6 +161,14 @@ Ouvrir ensuite http://localhost:8000 (adresse de l'application, différente de l
 | GET | `/mes-articles` | `my-posts` | `PostController@mine` |
 | GET | `/api/posts` | `api.posts.index` | `Api\PostController@index` |
 | GET | `/api/posts/{post}` | `api.posts.show` | `Api\PostController@show` |
+| GET | `/api/user` | — | Closure protégée par `auth:sanctum` |
+| POST | `/api/login` | `api.login` | `Api\AuthController@login` |
+| POST | `/api/logout` | `api.logout` | `Api\AuthController@logout` |
+| GET | `/api/categories` | `api.categories.index` | `Api\CategoryController@index` |
+| GET | `/api/categories/{category}` | `api.categories.show` | `Api\CategoryController@show` |
+| POST | `/api/posts` | `api.posts.store` | `Api\PostController@store` |
+| PUT/PATCH | `/api/posts/{post}` | `api.posts.update` | `Api\PostController@update` |
+| DELETE | `/api/posts/{post}` | `api.posts.destroy` | `Api\PostController@destroy` |
 ## 6. Historique depuis lab-01
 
 Nombre de commits depuis lab-01 :
